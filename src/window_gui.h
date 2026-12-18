@@ -17,6 +17,9 @@
 #include "tile_type.h"
 #include "widget_type.h"
 
+#include <QScopedPointer>
+class QWidget;
+
 /**
  * Flags to describe the look of the frame
  */
@@ -272,6 +275,8 @@ enum class TooltipCloseCondition : uint8_t {
 struct Window {
 private:
 	static std::vector<Window *> closed_windows;
+
+	QScopedPointer<QWidget> qwin;
 
 protected:
 	void InitializeData(WindowNumber window_number);

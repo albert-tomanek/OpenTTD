@@ -692,7 +692,7 @@ std::optional<std::string_view> VideoDriver_SDL_Base::Start(const StringList &pa
 #ifdef __EMSCRIPTEN__
 	this->is_game_threaded = false;
 #else
-	this->is_game_threaded = !GetDriverParamBool(param, "no_threads") && !GetDriverParamBool(param, "no_thread");
+	this->is_game_threaded = false;	// Threading breaks Qt; we need to call Qt mainloop stop, including signal handlers etc from ::Tick()
 #endif
 
 	return std::nullopt;

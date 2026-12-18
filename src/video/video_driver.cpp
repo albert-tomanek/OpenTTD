@@ -22,6 +22,9 @@
 #include "../window_func.h"
 #include "video_driver.hpp"
 
+#include <QApplication>
+#include <QEventLoop>
+
 #include "../safeguards.h"
 
 bool _video_hw_accel; ///< Whether to consider hardware accelerated video drivers on startup.
@@ -168,6 +171,9 @@ void VideoDriver::Tick()
 			DriverFactoryBase::MarkVideoDriverOperational();
 		}
 	}
+
+	qApp->processEvents();
+	QApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
 }
 
 void VideoDriver::SleepTillNextTick()

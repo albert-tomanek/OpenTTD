@@ -88,6 +88,9 @@
 
 #include "safeguards.h"
 
+#include <QApplication>
+#include <QEventLoop>
+
 void CallLandscapeTick();
 void DoPaletteAnimations();
 void MusicLoop();
@@ -689,6 +692,10 @@ int openttd_main(std::span<std::string_view> arguments)
 
 	/* This must be done early, since functions use the SetWindowDirty* calls */
 	InitWindowSystem();
+
+	char *argv[] = {"openttd"};
+	int argc = 1;
+	QApplication app(argc, argv);
 
 	BaseGraphics::FindSets();
 	bool valid_graphics_set;

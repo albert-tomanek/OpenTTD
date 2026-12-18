@@ -45,6 +45,8 @@
 
 #include "table/strings.h"
 
+#include <QWidget>
+
 #include "safeguards.h"
 
 static Point _drag_delta; ///< delta between mouse cursor and upper left corner of dragged window
@@ -1879,6 +1881,12 @@ void Window::InitNested(WindowNumber window_number)
 Window::Window(WindowDesc &desc) : window_desc(desc), scale(_gui_scale), mouse_capture_widget(INVALID_WIDGET)
 {
 	this->z_position = _z_windows.insert(_z_windows.end(), this);
+
+	if (desc.cls != WindowClass::MainWindow) {
+		qwin.reset(new QWidget(nullptr));
+		qwin->setWindowTitle(QString("%1").arg((const int) desc.cls));
+		qwin->show();
+	}
 }
 
 /**
