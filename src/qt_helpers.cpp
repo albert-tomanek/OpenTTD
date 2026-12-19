@@ -30,8 +30,8 @@ void applyDataTipToQWidget(const NWidgetPartDataTip &dt, QWidget *w)
 		QString str = stringForQt(GetString(dt.data.string));
 
 		if (
-			w->inherits("QLabel") ||
-			w->inherits("QPushButton")
+			// w->inherits("QLabel") ||
+			w->inherits("PhantomWindowTitle")
 		) {
 			w->setProperty("text", str);
 		}
@@ -66,7 +66,7 @@ QWidget *findAncestorQtWindow(QWidget *widget)
 	QWidget *current = widget;
 
 	for (; current->parentWidget() != nullptr; current = current->parentWidget())
-		if (current->property("ttdWindow").isValid())
+		if (qobject_cast<TTDProxyWindow *>(current))
 			return current;
 
 	return current;
@@ -74,8 +74,8 @@ QWidget *findAncestorQtWindow(QWidget *widget)
 
 Window *findAncestorTTDWindow(QWidget *widget)
 {
-	if (QWidget *window = findAncestorQtWindow(widget); window->property("ttdWindow").isValid())
-		return window->property("ttdWindow").value<Window *>();
+	if (auto *window = qobject_cast<TTDProxyWindow *>(findAncestorQtWindow(widget)))
+		return window->ttdWindow();
 
 	return nullptr;
 }

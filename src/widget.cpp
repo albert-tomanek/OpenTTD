@@ -31,6 +31,7 @@
 #include <QPushButton>
 #include <QGroupBox>
 #include "qt_helpers.h"
+#include "objecteventlistener.h"
 
 #include "safeguards.h"
 
@@ -1615,7 +1616,9 @@ NWidgetHorizontal::NWidgetHorizontal(NWidContainerFlags flags, WidgetID index, W
 	NWidgetPIPContainer(type, flags, index)
 {
 	qt.reset(new QWidget + also {
-		it->setLayout(new QHBoxLayout);
+		it->setLayout(new QHBoxLayout + also {
+			it->setContentsMargins(QMargins(1, 1, 1, 1));
+		});
 	});
 }
 
@@ -1812,7 +1815,9 @@ NWidgetVertical::NWidgetVertical(NWidContainerFlags flags, WidgetID index) :
 	NWidgetPIPContainer(NWID_VERTICAL, flags, index)
 {
 	qt.reset(new QWidget + also {
-		it->setLayout(new QVBoxLayout);
+		it->setLayout(new QVBoxLayout + also {
+			it->setContentsMargins(QMargins(1, 1, 1, 1));
+		});
 	});
 }
 
@@ -2796,21 +2801,25 @@ NWidgetLeaf::NWidgetLeaf(WidgetType tp, Colours colour, WidgetID index, const Wi
 			break;
 
 		case WWT_TEXT:
-			if (colour != Colours::Invalid) [[unlikely]] throw std::runtime_error("WWT_TEXT should not have a colour");
-			this->SetFill(0, 0);
 			this->SetAlignment({AlignmentH::Start, AlignmentV::Middle});
-			qt.reset(new QLabel() + also {
-				it->setText("WWT_TEXT");
-			});
-			break;
+			[[fallthrough]];
 
-		case WWT_LABEL:
+		case WWT_LABEL: {
 			if (colour != Colours::Invalid) [[unlikely]] throw std::runtime_error("WWT_LABEL should not have a colour");
 			this->SetFill(0, 0);
-			qt.reset(new QLabel() + also {
-				it->setText("WWT_LABEL");
+
+			auto *lab = new QLabel;
+
+			onEvent(lab, QEvent::Polish, [=](QEvent *) {
+				if (auto *win = qobject_cast<TTDProxyWindow *>(findAncestorQtWindow(lab)))
+					QObject::connect(win, &TTDProxyWindow::dataInvalidated, [=]() {
+						lab->setText(stringForQt(win->ttdWindow()->GetWidgetString(this->GetIndex(), this->widget_data.string)));
+					} + also { it(); });
 			});
+
+			qt.reset(lab);
 			break;
+		}
 
 		case WWT_PUSHBTN:
 		case WWT_IMGBTN:
@@ -2824,15 +2833,29 @@ NWidgetLeaf::NWidgetLeaf(WidgetType tp, Colours colour, WidgetID index, const Wi
 		case WWT_BOOLBTN:
 		case WWT_MATRIX:
 		case NWID_BUTTON_DROPDOWN:
-		case NWID_PUSHBUTTON_DROPDOWN:
+		case NWID_PUSHBUTTON_DROPDOWN: {
 			this->SetFill(0, 0);
-			qt.reset(new QPushButton() + also {
-				QObject::connect(it, &QAbstractButton::clicked, [=]() {
-					if (Window *ttdWin = findAncestorTTDWindow(it))
-						ttdWin->OnClick({0, 0}, this->GetIndex(), 1);
-				});
+
+			auto *but = new QPushButton;
+
+			QObject::connect(but, &QAbstractButton::clicked, [=]() {
+				if (Window *ttdWin = findAncestorTTDWindow(but))
+					ttdWin->OnClick({0, 0}, this->GetIndex(), 1);
 			});
+
+			onEvent(but, QEvent::Polish, [=](QEvent *) {
+				if (auto *win = qobject_cast<TTDProxyWindow *>(findAncestorQtWindow(but)))
+					QObject::connect(win, &TTDProxyWindow::dataInvalidated, [=]() {
+						qDebug()<<"invalidated";
+						but->setText(stringForQt(win->ttdWindow()->GetWidgetString(this->GetIndex(), this->widget_data.string)));
+						but->setDown(win->ttdWindow()->IsWidgetLowered(this->GetIndex()));
+					} + also { it(); });
+			});
+
+			qt.reset(but);
+
 			break;
+		}
 
 		case WWT_ARROWBTN:
 		case WWT_PUSHARROWBTN:
@@ -2851,6 +2874,7 @@ NWidgetLeaf::NWidgetLeaf(WidgetType tp, Colours colour, WidgetID index, const Wi
 			this->SetMinimalTextLines(1, WidgetDimensions::unscaled.captiontext.Vertical(), FontSize::Normal);
 			this->SetToolTip(STR_TOOLTIP_WINDOW_TITLE_DRAG_THIS);
 			qt.reset(new PhantomWindowTitle);
+
 			break;
 
 		case WWT_STICKYBOX:

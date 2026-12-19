@@ -18,7 +18,7 @@
 #include "widget_type.h"
 
 #include <QScopedPointer>
-class QWidget;
+class TTDProxyWindow;
 
 /**
  * Flags to describe the look of the frame
@@ -288,7 +288,7 @@ protected:
 	virtual ~Window();
 
 public:
-	QScopedPointer<QWidget> qt;
+	QScopedPointer<TTDProxyWindow> qt;
 
 	Window(WindowDesc &desc);
 

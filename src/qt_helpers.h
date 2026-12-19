@@ -17,4 +17,19 @@ public:
 	PhantomWindowTitle(QWidget *parent = nullptr);
 };
 
+class TTDProxyWindow : public QWidget
+{
+	Q_OBJECT
+
+	Window *m_ttdWin;
+
+public:
+	TTDProxyWindow(Window *ttdWin, QWidget *parent = nullptr) : QWidget(parent), m_ttdWin(ttdWin) {}
+
+	inline Window *ttdWindow() { return m_ttdWin; }
+
+Q_SIGNALS:
+	void dataInvalidated();
+};
+
 #endif // QT_HELPERS_H

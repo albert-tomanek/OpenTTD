@@ -48,6 +48,7 @@
 #include <QWidget>
 #include <QVBoxLayout>
 #include "objecteventlistener.h"
+#include "qt_helpers.h"
 
 #include "safeguards.h"
 
@@ -1888,9 +1889,8 @@ Window::Window(WindowDesc &desc) : window_desc(desc), scale(_gui_scale), mouse_c
 		desc.cls != WindowClass::MainWindow &&
 		desc.cls != WindowClass::ToolTips
 	) {
-		auto *win = new QWidget(nullptr) + also {
+		auto *win = new TTDProxyWindow(this, nullptr) + also {
 			it->setLayout(new QVBoxLayout);
-			it->setProperty("ttdWindow", QVariant::fromValue(this));
 		};
 		win->setWindowTitle(QString("%1").arg((const int) desc.cls));
 		onEvent(win, QEvent::Close, [=](QEvent *) {
@@ -3343,6 +3343,10 @@ void Window::InvalidateData(int data, bool gui_scope)
 		this->scheduled_invalidation_data.push_back(data);
 	}
 	this->OnInvalidateData(data, gui_scope);
+
+	if (this->qt) {
+		Q_EMIT this->qt.get()->dataInvalidated();
+	}
 }
 
 /**
