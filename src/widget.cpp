@@ -987,6 +987,16 @@ void NWidgetBase::SetDirty(const Window *w) const
  * @return Returns the deepest nested widget that covers the given position, or \c nullptr if no widget can be found.
  */
 
+void NWidgetBase::SetParent(NWidgetBase *new_parent)
+{
+	this->parent = new_parent;
+
+	if (new_parent)
+		if (this->qt && new_parent->qt)
+			if (QLayout *layout = new_parent->qt->layout())
+				layout->addWidget(this->qt.get());
+}
+
 /**
  * Retrieve a widget by its type.
  * @param tp Widget type to search for.
@@ -1360,7 +1370,8 @@ void NWidgetContainer::AdjustPaddingForZoom()
 void NWidgetContainer::Add(std::unique_ptr<NWidgetBase> &&wid)
 {
 	assert(wid != nullptr);
-	wid->parent = this;
+
+	wid->SetParent(this);
 	this->children.push_back(std::move(wid));
 }
 
@@ -2269,8 +2280,8 @@ void NWidgetBackground::Add(std::unique_ptr<NWidgetBase> &&nwid)
 {
 	if (this->child == nullptr) {
 		this->child = std::make_unique<NWidgetVertical>();
+		this->child->SetParent(this);
 	}
-	nwid->parent = this->child.get();
 	this->child->Add(std::move(nwid));
 }
 
@@ -2818,15 +2829,8 @@ NWidgetLeaf::NWidgetLeaf(WidgetType tp, Colours colour, WidgetID index, const Wi
 			qt.reset(new QPushButton() + also {
 				it->setText("Button");
 				QObject::connect(it, &QAbstractButton::clicked, [=]() {
-					Window *ttdWin = nullptr;
-
-					for (QWidget *current = it; current != nullptr; current = current->parentWidget())
-						if (auto qvar = current->property("ttdWindow"); qvar.isValid())
-							ttdWin = qvar.value<Window *>();
-
-					if (!ttdWin) return;
-
-					ttdWin->OnClick({0, 0}, this->GetIndex(), 1);
+					if (Window *ttdWin = findAncestorTTDWindow(it))
+						ttdWin->OnClick({0, 0}, this->GetIndex(), 1);
 				});
 			});
 			break;
@@ -2847,6 +2851,7 @@ NWidgetLeaf::NWidgetLeaf(WidgetType tp, Colours colour, WidgetID index, const Wi
 			this->SetMinimalSize(0, WidgetDimensions::WD_CAPTION_HEIGHT);
 			this->SetMinimalTextLines(1, WidgetDimensions::unscaled.captiontext.Vertical(), FontSize::Normal);
 			this->SetToolTip(STR_TOOLTIP_WINDOW_TITLE_DRAG_THIS);
+			qt.reset(new PhantomWindowTitle);
 			break;
 
 		case WWT_STICKYBOX:
@@ -3480,12 +3485,6 @@ static std::span<const NWidgetPart>::iterator MakeWidgetTree(std::span<const NWi
 		bool fill_sub = false;
 		nwid_begin = MakeNWidget(nwid_begin, nwid_end, sub_widget, fill_sub);
 
-		/* Add to Qt parent */
-		if (parent && sub_widget)
-			if (parent->qt && sub_widget->qt) {
-				parent->qt->layout()->addWidget(sub_widget->qt.get());
-			}
-
 		/* Break out of loop when end reached */
 		if (sub_widget == nullptr) break;
 
@@ -3548,7 +3547,7 @@ std::unique_ptr<NWidgetBase> MakeWindowNWidgetTree(std::span<const NWidgetPart> 
 	nwid_begin = MakeWidgetTree(nwid_begin, nwid_end, nwid);
 	assert(nwid != nullptr);
 
-	NWidgetHorizontal *hor_cont = dynamic_cast<NWidgetHorizontal *>(nwid.get());
+	// NWidgetHorizontal *hor_cont = dynamic_cast<NWidgetHorizontal *>(nwid.get());
 
 	auto root = std::make_unique<NWidgetVertical>();
 

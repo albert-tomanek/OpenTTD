@@ -287,6 +287,7 @@ public:
 	RectPadding padding{}; ///< Padding added to the widget. Managed by parent container widget. (parent container may swap left and right for RTL)
 	RectPadding uz_padding{}; ///< Unscaled padding, for resize calculation.
 
+	void SetParent(NWidgetBase *new_parent);
 	NWidgetBase *parent = nullptr; ///< Parent widget of this widget, automatically filled in when added to container.
 
 protected:
