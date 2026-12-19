@@ -47,6 +47,7 @@
 
 #include <QWidget>
 #include <QVBoxLayout>
+#include "objecteventlistener.h"
 
 #include "safeguards.h"
 
@@ -1887,12 +1888,17 @@ Window::Window(WindowDesc &desc) : window_desc(desc), scale(_gui_scale), mouse_c
 		desc.cls != WindowClass::MainWindow &&
 		desc.cls != WindowClass::ToolTips
 	) {
-		qt.reset(new QWidget(nullptr) + also {
+		auto *win = new QWidget(nullptr) + also {
 			it->setLayout(new QVBoxLayout);
 			it->setProperty("ttdWindow", QVariant::fromValue(this));
+		};
+		win->setWindowTitle(QString("%1").arg((const int) desc.cls));
+		onEvent(win, QEvent::Close, [=](QEvent *) {
+			this->Close();
 		});
-		qt->setWindowTitle(QString("%1").arg((const int) desc.cls));
-		qt->show();
+		win->show();
+
+		qt.reset(win);
 	}
 }
 

@@ -353,6 +353,8 @@ add_files(
     object_gui.cpp
     object_map.h
     object_type.h
+    objecteventlistener.cpp
+    objecteventlistener.h
     openttd.cpp
     openttd.h
     order_backup.cpp
