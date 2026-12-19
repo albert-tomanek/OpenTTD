@@ -2827,7 +2827,6 @@ NWidgetLeaf::NWidgetLeaf(WidgetType tp, Colours colour, WidgetID index, const Wi
 		case NWID_PUSHBUTTON_DROPDOWN:
 			this->SetFill(0, 0);
 			qt.reset(new QPushButton() + also {
-				it->setText("Button");
 				QObject::connect(it, &QAbstractButton::clicked, [=]() {
 					if (Window *ttdWin = findAncestorTTDWindow(it))
 						ttdWin->OnClick({0, 0}, this->GetIndex(), 1);
