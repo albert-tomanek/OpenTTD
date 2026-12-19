@@ -259,6 +259,7 @@ set_target_properties(openttd PROPERTIES OUTPUT_NAME "${BINARY_NAME}")
         Qt6::Core
         Qt6::Widgets
     )
+    target_compile_definitions(openttd_lib PRIVATE QT_NO_KEYWORDS)
 
 if(MSVC)
     # Add DPI manifest to project; other WIN32 targets get this via ottdres.rc

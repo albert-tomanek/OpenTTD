@@ -276,8 +276,6 @@ struct Window {
 private:
 	static std::vector<Window *> closed_windows;
 
-	QScopedPointer<QWidget> qwin;
-
 protected:
 	void InitializeData(WindowNumber window_number);
 	void InitializePositionSize(int x, int y, int min_width, int min_height);
@@ -290,6 +288,8 @@ protected:
 	virtual ~Window();
 
 public:
+	QScopedPointer<QWidget> qt;
+
 	Window(WindowDesc &desc);
 
 	/**

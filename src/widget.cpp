@@ -25,6 +25,12 @@
 #include "table/strings.h"
 #include "table/string_colours.h"
 
+#include <QLabel>
+#include <QVBoxLayout>
+#include <QHBoxLayout>
+#include <QPushButton>
+#include <QGroupBox>
+
 #include "safeguards.h"
 
 WidgetDimensions WidgetDimensions::scaled = {};
@@ -931,6 +937,19 @@ static void DrawOutline(const Window *, const NWidgetBase *wid)
  * the smallest size such that all widgets of the window are consistent, and \e current_x and \e current_y contain the current size.
  */
 
+NWidgetBase::NWidgetBase(WidgetType tp, WidgetID index) :
+	type(tp),
+	index(index)
+{
+	// GetParentWidget<NWidgetBase>();
+
+	// qt.reset(new QLabel(nullptr));
+}
+
+NWidgetBase::~NWidgetBase()
+{
+}
+
 /**
  * @fn void NWidgetBase::FillWidgetLookup(WidgetLookup &widget_lookup)
  * Fill the Window::widget_lookup with pointers to nested widgets in the tree.
@@ -1568,6 +1587,14 @@ void NWidgetPIPContainer::SetPIPRatio(uint8_t pip_ratio_pre, uint8_t pip_ratio_i
 	this->pip_ratio_post = pip_ratio_post;
 }
 
+NWidgetHorizontal::NWidgetHorizontal(NWidContainerFlags flags, WidgetID index, WidgetType type) :
+	NWidgetPIPContainer(type, flags, index)
+{
+	qt.reset(new QWidget + also {
+		it->setLayout(new QHBoxLayout);
+	});
+}
+
 void NWidgetHorizontal::SetupSmallestSize(Window *w)
 {
 	this->smallest_x = 0; // Sum of minimal size of all children.
@@ -1755,6 +1782,14 @@ void NWidgetHorizontal::AssignSizePosition(SizingType sizing, int x, int y, uint
 void NWidgetHorizontalLTR::AssignSizePosition(SizingType sizing, int x, int y, uint given_width, uint given_height, bool)
 {
 	NWidgetHorizontal::AssignSizePosition(sizing, x, y, given_width, given_height, false);
+}
+
+NWidgetVertical::NWidgetVertical(NWidContainerFlags flags, WidgetID index) :
+	NWidgetPIPContainer(NWID_VERTICAL, flags, index)
+{
+	qt.reset(new QWidget + also {
+		it->setLayout(new QVBoxLayout);
+	});
 }
 
 void NWidgetVertical::SetupSmallestSize(Window *w)
@@ -2199,6 +2234,15 @@ NWidgetBackground::NWidgetBackground(WidgetType tp, Colours colour, WidgetID ind
 	this->child = std::move(child);
 	if (this->child != nullptr) this->child->parent = this;
 	this->SetAlignment({AlignmentH::Start, AlignmentV::Top});
+
+	if (tp == WWT_PANEL)
+		qt.reset(new QGroupBox("") + also {
+			it->setLayout(new QVBoxLayout);
+		});
+	else
+		qt.reset(new QFrame() + also {
+			it->setLayout(new QVBoxLayout);
+		});
 }
 
 /**
@@ -2731,11 +2775,18 @@ NWidgetLeaf::NWidgetLeaf(WidgetType tp, Colours colour, WidgetID index, const Wi
 			if (colour != Colours::Invalid) [[unlikely]] throw std::runtime_error("WWT_TEXT should not have a colour");
 			this->SetFill(0, 0);
 			this->SetAlignment({AlignmentH::Start, AlignmentV::Middle});
+			qt.reset(new QLabel() + also {
+				it->setText("WWT_TEXT");
+			});
 			break;
 
 		case WWT_LABEL:
 			if (colour != Colours::Invalid) [[unlikely]] throw std::runtime_error("WWT_LABEL should not have a colour");
-			[[fallthrough]];
+			this->SetFill(0, 0);
+			qt.reset(new QLabel() + also {
+				it->setText("WWT_LABEL");
+			});
+			break;
 
 		case WWT_PUSHBTN:
 		case WWT_IMGBTN:
@@ -2751,6 +2802,9 @@ NWidgetLeaf::NWidgetLeaf(WidgetType tp, Colours colour, WidgetID index, const Wi
 		case NWID_BUTTON_DROPDOWN:
 		case NWID_PUSHBUTTON_DROPDOWN:
 			this->SetFill(0, 0);
+			qt.reset(new QPushButton() + also {
+				it->setText("Button");
+			});
 			break;
 
 		case WWT_ARROWBTN:
@@ -3310,7 +3364,8 @@ static std::unique_ptr<NWidgetBase> MakeNWidget(const NWidgetPart &nwid)
 
 		case WWT_PANEL: [[fallthrough]];
 		case WWT_INSET: [[fallthrough]];
-		case WWT_FRAME: return std::make_unique<NWidgetBackground>(nwid.type, nwid.u.widget.colour, nwid.u.widget.index);
+		case WWT_FRAME:
+			return std::make_unique<NWidgetBackground>(nwid.type, nwid.u.widget.colour, nwid.u.widget.index);
 
 		case NWID_HORIZONTAL: return std::make_unique<NWidgetHorizontal>(nwid.u.container.flags, nwid.u.container.index);
 		case NWID_HORIZONTAL_LTR: return std::make_unique<NWidgetHorizontalLTR>(nwid.u.container.flags, nwid.u.container.index);
@@ -3397,6 +3452,12 @@ static std::span<const NWidgetPart>::iterator MakeWidgetTree(std::span<const NWi
 		bool fill_sub = false;
 		nwid_begin = MakeNWidget(nwid_begin, nwid_end, sub_widget, fill_sub);
 
+		/* Add to Qt parent */
+		if (parent && sub_widget)
+			if (parent->qt && sub_widget->qt) {
+				parent->qt->layout()->addWidget(sub_widget->qt.get());
+			}
+
 		/* Break out of loop when end reached */
 		if (sub_widget == nullptr) break;
 
@@ -3447,7 +3508,7 @@ std::unique_ptr<NWidgetBase> MakeNWidgets(std::span<const NWidgetPart> nwid_part
  * @return Root of the nested widget tree, a vertical container containing the entire GUI.
  * @ingroup NestedWidgetParts
  */
-std::unique_ptr<NWidgetBase> MakeWindowNWidgetTree(std::span<const NWidgetPart> nwid_parts, NWidgetStacked **shade_select)
+std::unique_ptr<NWidgetBase> MakeWindowNWidgetTree(std::span<const NWidgetPart> nwid_parts, NWidgetStacked **shade_select, QWidget *qt_window)
 {
 	auto nwid_begin = std::begin(nwid_parts);
 	auto nwid_end = std::end(nwid_parts);
@@ -3462,18 +3523,22 @@ std::unique_ptr<NWidgetBase> MakeWindowNWidgetTree(std::span<const NWidgetPart> 
 	NWidgetHorizontal *hor_cont = dynamic_cast<NWidgetHorizontal *>(nwid.get());
 
 	auto root = std::make_unique<NWidgetVertical>();
+
+	if (qt_window)
+		qt_window->layout()->addWidget(root->qt.get());
+
 	root->Add(std::move(nwid));
 	if (nwid_begin == nwid_end) return root; // There is no body at all.
 
-	if (hor_cont != nullptr && hor_cont->GetWidgetOfType(WWT_CAPTION) != nullptr && hor_cont->GetWidgetOfType(WWT_SHADEBOX) != nullptr) {
-		/* If the first widget has a title bar and a shade box, silently add a shade selection widget in the tree. */
-		auto shade_stack = std::make_unique<NWidgetStacked>(INVALID_WIDGET);
-		*shade_select = shade_stack.get();
-		/* Load the remaining parts into the shade stack. */
-		shade_stack->Add(MakeNWidgets({nwid_begin, nwid_end}, std::make_unique<NWidgetVertical>()));
-		root->Add(std::move(shade_stack));
-		return root;
-	}
+	// if (hor_cont != nullptr && hor_cont->GetWidgetOfType(WWT_CAPTION) != nullptr && hor_cont->GetWidgetOfType(WWT_SHADEBOX) != nullptr) {
+	// 	/* If the first widget has a title bar and a shade box, silently add a shade selection widget in the tree. */
+	// 	auto shade_stack = std::make_unique<NWidgetStacked>(INVALID_WIDGET);
+	// 	*shade_select = shade_stack.get();
+	// 	/* Load the remaining parts into the shade stack. */
+	// 	shade_stack->Add(MakeNWidgets({nwid_begin, nwid_end}, std::make_unique<NWidgetVertical>()));
+	// 	root->Add(std::move(shade_stack));
+	// 	return root;
+	// }
 
 	/* Load the remaining parts into 'root'. */
 	return MakeNWidgets({nwid_begin, nwid_end}, std::move(root));

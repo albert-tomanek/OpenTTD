@@ -15,6 +15,9 @@
 #include "gfx_type.h"
 #include "window_type.h"
 
+#include <QScopedPointer>
+class QWidget;
+
 /** Values for an arrow widget */
 enum class ArrowWidgetType : uint8_t {
 	Decrease, ///< Arrow to the left or in case of RTL to the right
@@ -139,9 +142,11 @@ using WidgetLookup = std::map<WidgetID, class NWidgetBase *>;
  */
 class NWidgetBase {
 public:
-	NWidgetBase(WidgetType tp, WidgetID index = INVALID_WIDGET) : type(tp), index(index) {}
+	QScopedPointer<QWidget> qt;
+
+	NWidgetBase(WidgetType tp, WidgetID index = INVALID_WIDGET);
 	/** Ensure the destructor of the sub classes are called as well. */
-	virtual ~NWidgetBase() = default;
+	virtual ~NWidgetBase();
 
 	void ApplyAspectRatio();
 
@@ -620,7 +625,7 @@ protected:
  */
 class NWidgetHorizontal : public NWidgetPIPContainer {
 public:
-	NWidgetHorizontal(NWidContainerFlags flags = {}, WidgetID index = INVALID_WIDGET, WidgetType type = NWID_HORIZONTAL) : NWidgetPIPContainer(type, flags, index) {}
+	NWidgetHorizontal(NWidContainerFlags flags = {}, WidgetID index = INVALID_WIDGET, WidgetType type = NWID_HORIZONTAL);
 
 	void SetupSmallestSize(Window *w) override;
 	void AssignSizePosition(SizingType sizing, int x, int y, uint given_width, uint given_height, bool rtl) override;
@@ -643,7 +648,7 @@ public:
  */
 class NWidgetVertical : public NWidgetPIPContainer {
 public:
-	NWidgetVertical(NWidContainerFlags flags = {}, WidgetID index = INVALID_WIDGET) : NWidgetPIPContainer(NWID_VERTICAL, flags, index) {}
+	NWidgetVertical(NWidContainerFlags flags = {}, WidgetID index = INVALID_WIDGET);
 
 	void SetupSmallestSize(Window *w) override;
 	void AssignSizePosition(SizingType sizing, int x, int y, uint given_width, uint given_height, bool rtl) override;
@@ -1526,7 +1531,7 @@ constexpr NWidgetPart NWidgetFunction(NWidgetFunctionType *func_ptr)
 
 bool IsContainerWidgetType(WidgetType tp);
 std::unique_ptr<NWidgetBase> MakeNWidgets(std::span<const NWidgetPart> nwid_parts, std::unique_ptr<NWidgetBase> &&container);
-std::unique_ptr<NWidgetBase> MakeWindowNWidgetTree(std::span<const NWidgetPart> nwid_parts, NWidgetStacked **shade_select);
+std::unique_ptr<NWidgetBase> MakeWindowNWidgetTree(std::span<const NWidgetPart> nwid_parts, NWidgetStacked **shade_select, QWidget *qt_window = nullptr);
 
 std::unique_ptr<NWidgetBase> MakeCompanyButtonRows(WidgetID widget_first, WidgetID widget_last, Colours button_colour, int max_length, StringID button_tooltip, bool resizable = true);
 

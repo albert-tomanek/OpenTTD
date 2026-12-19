@@ -693,8 +693,8 @@ int openttd_main(std::span<std::string_view> arguments)
 	/* This must be done early, since functions use the SetWindowDirty* calls */
 	InitWindowSystem();
 
-	char *argv[] = {"openttd"};
-	int argc = 1;
+	char *argv[] = {"openttd","-style","Borealis"};
+	int argc = 3;
 	QApplication app(argc, argv);
 
 	BaseGraphics::FindSets();

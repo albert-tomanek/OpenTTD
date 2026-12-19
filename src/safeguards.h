@@ -21,5 +21,7 @@
 
 // Qt branch: Qt headers use these -- don't undef them. OpenTTD code will still not use them as they persist in the upstream branch.
 
+#include "scopefn.h"    // include this everywhere
+
 #endif /* DOXYGEN_API */
 #endif /* SAFEGUARDS_H */

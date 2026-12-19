@@ -46,6 +46,7 @@
 #include "table/strings.h"
 
 #include <QWidget>
+#include <QVBoxLayout>
 
 #include "safeguards.h"
 
@@ -1846,7 +1847,7 @@ static Point LocalGetWindowPlacement(const WindowDesc &desc, int16_t sm_width, i
  */
 void Window::CreateNestedTree()
 {
-	this->nested_root = MakeWindowNWidgetTree(this->window_desc.nwid_parts, &this->shade_select);
+	this->nested_root = MakeWindowNWidgetTree(this->window_desc.nwid_parts, &this->shade_select, qt.data());
 	this->nested_root->FillWidgetLookup(this->widget_lookup);
 }
 
@@ -1882,10 +1883,15 @@ Window::Window(WindowDesc &desc) : window_desc(desc), scale(_gui_scale), mouse_c
 {
 	this->z_position = _z_windows.insert(_z_windows.end(), this);
 
-	if (desc.cls != WindowClass::MainWindow) {
-		qwin.reset(new QWidget(nullptr));
-		qwin->setWindowTitle(QString("%1").arg((const int) desc.cls));
-		qwin->show();
+	if (
+		desc.cls != WindowClass::MainWindow &&
+		desc.cls != WindowClass::ToolTips
+	) {
+		qt.reset(new QWidget(nullptr) + also {
+			it->setLayout(new QVBoxLayout);
+		});
+		qt->setWindowTitle(QString("%1").arg((const int) desc.cls));
+		qt->show();
 	}
 }
 
