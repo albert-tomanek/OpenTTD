@@ -375,6 +375,8 @@ add_files(
     progress.h
     provider_manager.h
     querystring_gui.h
+    qt_helpers.cpp
+    qt_helpers.h
     rail.cpp
     rail.h
     rail_cmd.cpp

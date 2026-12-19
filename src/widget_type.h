@@ -13,6 +13,8 @@
 #include "core/math_func.hpp"
 #include "strings_type.h"
 #include "gfx_type.h"
+#include "tile_type.h"
+#include "vehicle_type.h"
 #include "window_type.h"
 
 #include <QScopedPointer>
@@ -431,7 +433,7 @@ public:
 
 	inline void SetLowered(bool lowered);
 	inline bool IsLowered() const;
-	inline void SetDisabled(bool disabled);
+	void SetDisabled(bool disabled);
 	inline bool IsDisabled() const;
 
 	inline TextColour GetTextColour() const { return this->text_colour; }
@@ -492,15 +494,6 @@ inline bool NWidgetCore::IsLowered() const
 }
 
 /**
- * Disable (grey-out) or enable the widget.
- * @param disabled Widget must be disabled.
- */
-inline void NWidgetCore::SetDisabled(bool disabled)
-{
-	this->disp_flags = disabled ? this->disp_flags.Set(NWidgetDisplayFlag::Disabled) : this->disp_flags.Reset(NWidgetDisplayFlag::Disabled);
-}
-
-/**
  * Return whether the widget is disabled.
  * @return \c true iff the widget is disabled.
  */
@@ -508,7 +501,6 @@ inline bool NWidgetCore::IsDisabled() const
 {
 	return this->disp_flags.Test(NWidgetDisplayFlag::Disabled);
 }
-
 
 /**
  * Baseclass for container widgets.

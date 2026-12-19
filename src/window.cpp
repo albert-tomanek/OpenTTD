@@ -1889,6 +1889,7 @@ Window::Window(WindowDesc &desc) : window_desc(desc), scale(_gui_scale), mouse_c
 	) {
 		qt.reset(new QWidget(nullptr) + also {
 			it->setLayout(new QVBoxLayout);
+			it->setProperty("ttdWindow", QVariant::fromValue(this));
 		});
 		qt->setWindowTitle(QString("%1").arg((const int) desc.cls));
 		qt->show();

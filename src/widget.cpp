@@ -30,6 +30,7 @@
 #include <QHBoxLayout>
 #include <QPushButton>
 #include <QGroupBox>
+#include "qt_helpers.h"
 
 #include "safeguards.h"
 
@@ -1200,6 +1201,18 @@ NWidgetCore::NWidgetCore(WidgetType tp, Colours colour, WidgetID index, uint fil
 	this->widget_data = widget_data;
 	this->SetToolTip(tool_tip);
 	this->text_colour = tp == WWT_CAPTION ? TextColour::White : TextColour::Black;
+}
+
+/**
+ * Disable (grey-out) or enable the widget.
+ * @param disabled Widget must be disabled.
+ */
+void NWidgetCore::SetDisabled(bool disabled)
+{
+	this->disp_flags = disabled ? this->disp_flags.Set(NWidgetDisplayFlag::Disabled) : this->disp_flags.Reset(NWidgetDisplayFlag::Disabled);
+
+	if (qt)
+		qt->setDisabled(disabled);
 }
 
 /**
@@ -2804,6 +2817,17 @@ NWidgetLeaf::NWidgetLeaf(WidgetType tp, Colours colour, WidgetID index, const Wi
 			this->SetFill(0, 0);
 			qt.reset(new QPushButton() + also {
 				it->setText("Button");
+				QObject::connect(it, &QAbstractButton::clicked, [=]() {
+					Window *ttdWin = nullptr;
+
+					for (QWidget *current = it; current != nullptr; current = current->parentWidget())
+						if (auto qvar = current->property("ttdWindow"); qvar.isValid())
+							ttdWin = qvar.value<Window *>();
+
+					if (!ttdWin) return;
+
+					ttdWin->OnClick({0, 0}, this->GetIndex(), 1);
+				});
 			});
 			break;
 
@@ -3230,21 +3254,6 @@ bool NWidgetLeaf::ButtonHit(const Point &pt)
 static bool IsAttributeWidgetPartType(WidgetType tp)
 {
 	return tp > WPT_ATTRIBUTE_BEGIN && tp < WPT_ATTRIBUTE_END;
-}
-
-static void applyDataTipToQWidget(const NWidgetPartDataTip& dt, QWidget *w)
-{
-	if (dt.data.string != STR_NULL) {
-		if (
-			w->inherits("QLabel") ||
-			w->inherits("QPushButton")
-		) {
-			w->setProperty("text", QString::fromStdString(GetString(dt.data.string)));
-		}
-	}
-
-	if (dt.tooltip != STR_NULL)
-		w->setToolTip(QString::fromStdString(GetString(dt.tooltip)));
 }
 
 /**
