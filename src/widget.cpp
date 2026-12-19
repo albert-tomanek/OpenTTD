@@ -3232,6 +3232,21 @@ static bool IsAttributeWidgetPartType(WidgetType tp)
 	return tp > WPT_ATTRIBUTE_BEGIN && tp < WPT_ATTRIBUTE_END;
 }
 
+static void applyDataTipToQWidget(const NWidgetPartDataTip& dt, QWidget *w)
+{
+	if (dt.data.string != STR_NULL) {
+		if (
+			w->inherits("QLabel") ||
+			w->inherits("QPushButton")
+		) {
+			w->setProperty("text", QString::fromStdString(GetString(dt.data.string)));
+		}
+	}
+
+	if (dt.tooltip != STR_NULL)
+		w->setToolTip(QString::fromStdString(GetString(dt.tooltip)));
+}
+
 /**
  * Apply an attribute NWidgetPart to an NWidget.
  * @param nwid Attribute NWidgetPart
@@ -3299,6 +3314,10 @@ void ApplyNWidgetPartAttribute(const NWidgetPart &nwid, NWidgetBase *dest)
 			if (nwc == nullptr) [[unlikely]] throw std::runtime_error("WPT_DATATIP requires NWidgetCore");
 			nwc->widget_data = nwid.u.data_tip.data;
 			nwc->SetToolTip(nwid.u.data_tip.tooltip);
+
+			if (nwc->qt)
+				applyDataTipToQWidget(nwid.u.data_tip, nwc->qt.get());
+
 			break;
 		}
 
